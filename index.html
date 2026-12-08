@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>時間割 | My Daily Timetable</title>
+  <meta name="description" content="Personal daily timetable. Focus, discipline, win.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#F6F4F1">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="時間割">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preload" href="fonts/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    /* launch animation: play once per session, never for people who asked for reduced motion */
+    try {
+      if (sessionStorage.getItem('myDailyTimetable.intro') === '1' || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.dataset.intro = 'off';
+      }
+    } catch (e) {}
+  </script>
+  <script>
+    /* apply the saved theme before first paint (no light flash on dark) */
+    try {
+      var p = localStorage.getItem('myDailyTimetable.theme') || 'home';
+      var away = p === 'away' || (p === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = away ? 'away' : 'home';
+    } catch (e) {}
+  </script>
+</head>
+<body>
+
+<!-- ============ LAUNCH ANIMATION (plays once per session; tap to skip) ============ -->
+<div class="intro" id="intro" aria-hidden="true">
+  <div class="intro__icon"><img src="icons/icon-512.png" alt="" width="150" height="150"></div>
+  <div class="intro__ground"></div>
+  <div class="intro__siu">SIUUUUU</div>
+  <div class="intro__name"><b>時間割</b><small>FOCUS · DISCIPLINE · WIN</small></div>
+</div>
+
+<!-- ============ SVG SPRITE (logos + icons) ============ -->
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs><path id="dayArc" d="M2 12.5Q22 1 42 12.5"/></defs>
+  <!-- Main logos: your supplied artwork (images/) -->
+  <symbol id="logo-mu" viewBox="0 0 64 64">
+    <image href="images/manutd-logo.webp" x="0" y="0" width="64" height="64" preserveAspectRatio="xMidYMid meet"/>
+  </symbol>
+  <symbol id="logo-ultraman" viewBox="0 0 64 64">
+    <image href="images/ultraman-logo.webp" x="0" y="0" width="64" height="64" preserveAspectRatio="xMidYMid meet"/>
+  </symbol>
+
+  <!-- UI icons -->
+  <symbol id="ui-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="ui-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
+  <symbol id="ui-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
+  <symbol id="ui-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="ui-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="ui-menu" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="19" cy="12" r="2.1"/></symbol>
+  <symbol id="ui-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="ui-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="ui-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5M7 9l5-5 5 5M5 20h14"/></symbol>
+  <symbol id="ui-reset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></symbol>
+  <symbol id="ui-frame" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></symbol>
+  <symbol id="ui-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></symbol>
+  <symbol id="ui-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/></symbol>
+  <symbol id="ui-theme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17" /><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></symbol>
+  <symbol id="ui-install" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M12 8v6M9.5 11.5L12 14l2.5-2.5"/></symbol>
+</svg>
+
+<div class="scene">
+  <!-- Desktop-only decoration (shown in framed view): scarf + hero figure on a wooden desk -->
+  <div class="desk" aria-hidden="true">
+    <div class="scarf"></div>
+    <div class="figure"><div class="head"></div><div class="body"></div></div>
+  </div>
+
+  <main class="phone" aria-label="Personal daily timetable">
+    <div class="screen" id="app">
+      <div class="island" aria-hidden="true"></div>
+      <div class="status" aria-hidden="true"><span id="clock">9:41</span><span class="status-right">● ▮▮ ▰</span></div>
+
+      <section class="app">
+        <!-- ============ HEADER ============ -->
+        <header class="header">
+          <img class="club-badge" src="images/manutd-logo.webp" alt="Manchester United crest" width="50" height="50">
+          <div class="brand-title">MY DAILY<br>TIMETABLE<small>FOCUS · DISCIPLINE · WIN</small></div>
+          <img class="ultra" src="images/ultraman-logo.webp" alt="Ultraman hero emblem" width="52" height="52">
+        </header>
+
+        <!-- Everything below the logos lives in ONE scroll area. The scarf + greeting simply scroll away
+             (native, smooth); the week strip + schedule title stay pinned at the top. -->
+        <div class="list-wrap">
+          <div class="watermark" aria-hidden="true">
+            <svg class="wm wm--mu"><use href="#logo-mu"/></svg>          </div>
+          <div class="scroll" id="scroll">
+            <!-- red / white / black scarf strip -->
+            <div class="scarf-strip" aria-hidden="true"><span>MANCHESTER UNITED</span></div>
+
+            <!-- ============ GREETING ============ -->
+            <div class="greeting">
+              <div>
+                <div class="eyebrow" id="eyebrow">TUESDAY · MATCHDAY MINDSET</div>
+                <h1>Make today count.</h1>
+              </div>
+              <button class="date-chip" id="chipBtn" type="button" aria-label="Jump to today">
+                <span class="chip__name" id="chipName"></span>
+                <b id="chipDay">21</b><span id="chipMonth">MAY 2024</span>
+              </button>
+            </div>
+
+            <!-- ============ WEEK + SCHEDULE TITLE (pinned) ============ -->
+            <div class="sticky-bar">
+              <div class="week">
+                <button class="week-nav" id="prevDay" type="button" aria-label="Previous day"><svg><use href="#ui-left"/></svg></button>
+                <nav class="calendar" id="weekDays" role="tablist" aria-label="Select day"></nav>
+                <button class="week-nav" id="nextDay" type="button" aria-label="Next day"><svg><use href="#ui-right"/></svg></button>
+              </div>
+
+              <div class="section-head">
+                <strong id="sectionTitle">Today's Schedule</strong>
+                <span class="section-right">
+                  <span id="dayCount"></span>
+                  <button class="menu-btn" id="menuBtn" type="button" aria-label="Menu: backup, import, reset, view"><svg><use href="#ui-menu"/></svg></button>
+                </span>
+              </div>
+            </div>
+
+            <!-- ============ SCHEDULE ============ -->
+            <section class="task-list" id="list" aria-label="Daily activities" aria-live="polite"></section>
+          </div>
+        </div>
+
+        <!-- ============ DAILY OVERVIEW ============ -->
+        <section class="bottom" aria-label="Daily overview">
+          <button class="fab" id="addBtn" type="button" aria-label="Add a task" title="Add a task"><span class="plus">+</span><span class="ball" aria-hidden="true">⚽</span></button>
+          <div class="bottom-head"><strong>Daily Overview</strong><span>KEEP THE MOMENTUM</span></div>
+          <div class="stats">
+            <div class="stat">
+              <div class="donut" id="goalRing" role="img"><span id="goalPct">0%</span></div>
+              <div class="stat-info">
+                <b>Daily Goals</b>
+                <span class="stepper" aria-label="Daily goal target">
+                  <button type="button" id="goalMinus" aria-label="Decrease daily goal">−</button>
+                  <output id="goalValue">5</output><small>/day</small>
+                  <button type="button" id="goalPlus" aria-label="Increase daily goal">+</button>
+                </span>
+              </div>
+            </div>
+            <div class="stat">
+              <div class="donut donut--dark" id="doneRing" role="img"><span id="donePct">0/0</span></div>
+              <div class="stat-info">
+                <b>Completed Tasks</b>
+                <small id="doneText">Add your first block</small>
+              </div>
+            </div>
+          </div>
+          <button class="quote" id="quote" type="button" aria-label="Motto. Tap for another one."></button>
+        </section>
+      </section>
+
+      <div class="homebar" aria-hidden="true"></div>
+
+      <!-- ============ ADD / EDIT SHEET ============ -->
+      <div class="backdrop" id="blockSheet" hidden>
+        <form class="sheet" id="blockForm" role="dialog" aria-modal="true" aria-labelledby="blockSheetTitle" novalidate>
+          <div class="sheet__head">
+            <h2 id="blockSheetTitle">New block</h2>
+            <button type="button" class="icon-btn" data-close aria-label="Close"><svg><use href="#ui-close"/></svg></button>
+          </div>
+          <div class="sheet__body">
+            <label class="field">
+              <span>Activity</span>
+              <input type="text" name="title" maxlength="60" required autocomplete="off" placeholder="e.g. Code sprint">
+            </label>
+            <div class="field-row">
+              <label class="field"><span>Start</span><input type="time" name="start" required></label>
+              <label class="field"><span>End</span><input type="time" name="end" required></label>
+            </div>
+            <label class="field"><span id="dateLabel">Date</span><input type="date" name="date" required></label>
+            <fieldset class="field">
+              <legend>Repeat</legend>
+              <div class="repeat" id="repeatChips" role="group" aria-label="Repeat on these days"></div>
+              <div class="repeat-presets" id="repeatPresets">
+                <button type="button" data-preset="none">Never</button>
+                <button type="button" data-preset="weekdays">Weekdays</button>
+                <button type="button" data-preset="daily">Every day</button>
+              </div>
+              <p class="logo-caption" id="repeatHint">Does not repeat</p>
+            </fieldset>
+            <fieldset class="field">
+              <legend>Logo / icon</legend>
+              <div class="logo-grid" id="logoGrid" role="radiogroup" aria-label="Logo / icon"></div>
+              <p class="logo-caption">Selected: <strong id="logoCaption">—</strong></p>
+            </fieldset>
+            <p class="error" id="formError" role="alert" hidden></p>
+            <button type="button" class="btn-delete" id="formDelete" hidden>Delete this block</button>
+          </div>
+          <div class="sheet__foot">
+            <button type="button" class="btn btn--ghost" data-close>Cancel</button>
+            <button type="submit" class="btn btn--primary">Save</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- ============ ACCOUNT & SYNC SHEET ============ -->
+      <div class="backdrop" id="accountSheet" hidden>
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+          <div class="sheet__head">
+            <h2 id="accountTitle">Account &amp; sync</h2>
+            <button type="button" class="icon-btn" data-close aria-label="Close"><svg><use href="#ui-close"/></svg></button>
+          </div>
+          <div class="sheet__body">
+            <form id="authForm" novalidate>
+              <p class="sheet__text">Sign in to keep your timetable on every device and get reminders. Your data also stays on this phone, so the app still works offline.</p>
+              <label class="field"><span>Email</span><input type="email" id="authEmail" autocomplete="email" inputmode="email" required></label>
+              <label class="field"><span>Password</span><input type="password" id="authPass" autocomplete="current-password" minlength="6" required></label>
+              <p class="error" id="authError" role="alert" hidden></p>
+              <p class="notice" id="authInfo" role="status" hidden></p>
+              <div class="auth-actions">
+                <button type="submit" class="btn btn--primary" id="signInBtn">Sign in</button>
+                <button type="button" class="btn btn--ghost" id="signUpBtn">Create account</button>
+              </div>
+              <button type="button" class="link-btn" id="forgotBtn">Forgot password?</button>
+            </form>
+
+            <div id="accountPanel" hidden>
+              <p class="acct-line">Signed in as <strong id="acctEmail"></strong></p>
+              <p class="acct-status" id="acctStatus" role="status"></p>
+              <button type="button" class="btn btn--ghost" id="syncNowBtn">Sync now</button>
+              <div class="menu__row">
+                <span class="menu__label">Reminders<small>Notify before a block starts</small></span>
+                <span class="seg" id="remindSeg" role="group" aria-label="Reminder time">
+                  <button type="button" data-min="0" aria-pressed="true">Off</button>
+                  <button type="button" data-min="5" aria-pressed="false">5m</button>
+                  <button type="button" data-min="10" aria-pressed="false">10m</button>
+                  <button type="button" data-min="30" aria-pressed="false">30m</button>
+                </span>
+              </div>
+              <p class="error" id="remindMsg" role="alert" hidden></p>
+              <button type="button" class="btn btn--ghost" id="testPushBtn">Send test notification</button>
+              <button type="button" class="btn-delete" id="signOutBtn">Sign out</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ DELETE (repeating) SHEET ============ -->
+      <div class="backdrop" id="deleteSheet" hidden>
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
+          <div class="sheet__head">
+            <h2 id="deleteTitle">Delete repeating block</h2>
+            <button type="button" class="icon-btn" data-close aria-label="Close"><svg><use href="#ui-close"/></svg></button>
+          </div>
+          <div class="sheet__body"><p class="sheet__text" id="deleteText"></p></div>
+          <div class="sheet__foot sheet__foot--stack">
+            <button type="button" class="btn btn--ghost" data-del="day">Only this day</button>
+            <button type="button" class="btn btn--primary" data-del="all">All repeats</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ MENU SHEET ============ -->
+      <div class="backdrop" id="menuSheet" hidden>
+        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
+          <div class="sheet__head">
+            <h2 id="menuTitle">Backup &amp; settings</h2>
+            <button type="button" class="icon-btn" data-close aria-label="Close"><svg><use href="#ui-close"/></svg></button>
+          </div>
+          <div class="sheet__body menu">
+            <button type="button" class="menu__item" id="accountBtn" hidden><svg><use href="#ui-user"/></svg><span>Account &amp; sync<small id="accountSub">Sign in to sync across devices</small></span></button>
+            <button type="button" class="menu__item" id="installBtn" hidden><svg><use href="#ui-install"/></svg><span>Install app<small>Add to your home screen</small></span></button>
+            <div class="menu__row">
+              <svg><use href="#ui-theme"/></svg>
+              <span class="menu__label">Theme<small>Home light · Away dark</small></span>
+              <span class="seg" id="themeSeg" role="group" aria-label="Theme">
+                <button type="button" data-theme-pref="home" aria-pressed="true">Home</button>
+                <button type="button" data-theme-pref="away" aria-pressed="false">Away</button>
+                <button type="button" data-theme-pref="auto" aria-pressed="false">Auto</button>
+              </span>
+            </div>
+            <button type="button" class="menu__item" id="exportBtn"><svg><use href="#ui-download"/></svg><span>Export backup<small>Download a JSON file</small></span></button>
+            <button type="button" class="menu__item" id="importBtn"><svg><use href="#ui-upload"/></svg><span>Import backup<small>Replace data from a JSON file</small></span></button>
+            <button type="button" class="menu__item menu__item--desktop" id="viewBtn"><svg><use href="#ui-frame"/></svg><span id="viewLabel">Switch to full-screen view<small>Desktop only</small></span></button>
+            <button type="button" class="menu__item menu__item--danger" id="resetBtn"><svg><use href="#ui-reset"/></svg><span>Clear everything<small>Erases all your blocks</small></span></button>
+            <p class="menu__note">Everything is stored on this device only (localStorage). Export a backup before clearing browser data.</p>
+            <p class="menu__tip"><strong>Tip:</strong> swipe a card right to finish it (or undo), left to delete it. Tap the red-or-blue light to toggle done.</p>
+            <p class="menu__note menu__version" id="appVersion"></p>
+          </div>
+        </div>
+      </div>
+
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+        <span id="toastText"></span>
+        <button type="button" id="toastAction" hidden></button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="config.js"></script>
+<script src="heroes.js"></script>
+<script src="sync.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
